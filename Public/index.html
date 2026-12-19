@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sareh Ahmed Gamal 2027</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Profile Section -->
+        <header class="profile-section">
+            <div class="cover-image" id="cover-display">
+                <button class="edit-btn cover-edit-btn" onclick="document.getElementById('cover-upload').click()">📷
+                    Edit Cover</button>
+                <input type="file" id="cover-upload" hidden accept="image/*">
+            </div>
+            <div class="profile-info">
+                <div class="avatar-container">
+                    <div class="avatar-placeholder" id="avatar-display">AG</div>
+                    <img id="avatar-img" src="" alt="Profile" style="display: none;">
+                    <button class="edit-btn avatar-edit-btn"
+                        onclick="document.getElementById('avatar-upload').click()">📷</button>
+                    <input type="file" id="avatar-upload" hidden accept="image/*">
+                </div>
+                <h1 class="name">Ahmed Gamal</h1>
+                <p class="bio">Video Editor | Content Creator</p>
+                <div class="social-links"></div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="content-area">
+            <section id="text-posts">
+                <div class="input-card">
+                    <h3>صارحني 2027</h3>
+
+                    <!-- Honest Question Box -->
+                    <div class="question-box" id="question-box">
+                        <div class="question-meta">
+                            <span class="question-category" id="question-category">🤍 من القلب</span>
+                        </div>
+                        <p class="question-text" id="question-text">جاري تجهيز سؤالك...</p>
+                        <div class="question-controls">
+                            <button type="button" class="q-btn" id="prev-question-btn" title="السؤال السابق">
+                                <span>→</span> السابق
+                            </button>
+                            <button type="button" class="q-btn q-btn-primary" id="next-question-btn" title="عرض سؤال تاني">
+                                <span>↻</span> سؤال تاني
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Real Name Field -->
+                    <div class="field-group">
+                        <div class="field-label-row">
+                            <label for="sender-name-input" class="field-label">اسمك الحقيقي</label>
+                            <span class="privacy-hint">بيوصل لأحمد بس ومش بيظهر لحد تاني 🔒</span>
+                        </div>
+                        <div class="name-input-wrapper">
+                            <input
+                                type="text"
+                                id="sender-name-input"
+                                placeholder="مثال: محمد أحمد أو سارة خالد"
+                                autocomplete="name"
+                                maxlength="50"
+                            >
+                            <span class="name-status-icon" id="name-status-icon" aria-hidden="true"></span>
+                        </div>
+                        <p class="field-error" id="name-error" role="alert"></p>
+                    </div>
+
+                    <!-- Honest Answer Field -->
+                    <div class="field-group">
+                        <label for="message-input" class="field-label">إجابتك بصراحة</label>
+                        <textarea id="message-input" placeholder="اكتب اللي في قلبك بصراحة... محدش غيري هيقرأ كلامك 🤍" enterkeyhint="enter" maxlength="5000"></textarea>
+                    </div>
+
+                    <div class="submit-row">
+                        <span class="char-counter" id="char-counter">0 / 5000</span>
+                        <button type="button" id="send-btn">ابعت بصراحة</button>
+                    </div>
+                </div>
+
+                <div class="welcome-card">
+                    <p class="welcome-text">سلام عليكم ورحمة الله وبركاته
+عاملين إيه يا رب تكونوا بخير 🖤
+
+النسخة الجديدة من صارحني لـ 2027 مختلفة شوية...
+كل ما تدخل هيجيلك سؤال صريح ومن القلب، جاوب عليه باللي جواك بجد ومن غير أي إحراج.
+لو السؤال مش هو اللي عايز تحكي فيه، تقدر تضغط "سؤال تاني" وتختار السؤال اللي يلمس قلبك.
+
+بس المرة دي اطلب منك تكتب اسمك الحقيقي — والاسم بيوصلني أنا بس ومش بيظهر لأي حد تاني، وأي اسم وهمي أو مش حقيقي الموقع هيرفضه تلقائياً.
+
+قول اللي في قلبك بصراحة وهدوء 🤍</p>
+                </div>
+
+                <!-- Admin Summary Bar (only shown in admin mode) -->
+                <div class="admin-summary" id="admin-summary" style="display: none;">
+                    <div class="admin-stats">
+                        <div class="stat-pill">
+                            <span class="stat-value" id="stat-total">0</span>
+                            <span class="stat-label">رسالة</span>
+                        </div>
+                        <div class="stat-pill">
+                            <span class="stat-value" id="stat-senders">0</span>
+                            <span class="stat-label">شخص</span>
+                        </div>
+                    </div>
+                    <input
+                        type="search"
+                        id="admin-search"
+                        class="admin-search"
+                        placeholder="ابحث بالاسم أو السؤال أو الكلام..."
+                    >
+                </div>
+
+                <div id="posts-feed" class="feed"></div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Ahmed Gamal 2027 <span id="admin-trigger">&copy;</span></p>
+        </footer>
+    </div>
+
+    <div class="notification-container" id="notification-container"></div>
+    <script src="questions.js"></script>
+    <script src="nameValidator.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>

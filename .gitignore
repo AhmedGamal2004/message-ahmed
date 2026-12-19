@@ -1,0 +1,4 @@
+node_modules
+.env
+.netlify
+Public/unofficial_iOS18_S.ttf

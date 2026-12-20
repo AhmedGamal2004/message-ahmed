@@ -31,16 +31,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const postsFeed = document.getElementById('posts-feed');
     const adminTrigger = document.getElementById('admin-trigger');
 
+    const MAX_SKIPS = 3;
     const STORAGE_KEYS = {
         adminPassword: 'saraha2027_adminPassword',
         order: 'saraha2027_questionOrder',
         index: 'saraha2027_questionIndex',
+        roundHistory: 'saraha2027_roundHistory',
+        roundCursor: 'saraha2027_roundCursor',
         savedName: 'saraha2027_senderName'
     };
 
     const questions = Array.isArray(window.SARAHA_QUESTIONS) ? window.SARAHA_QUESTIONS : [];
     let questionOrder = [];
     let currentOrderPos = 0;
+    let roundHistory = [];
+    let roundCursor = 0;
     let currentQuestion = null;
 
     let adminPassword = localStorage.getItem(STORAGE_KEYS.adminPassword) || null;
@@ -83,35 +88,90 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 questionOrder = shuffleIndices(questions.length);
                 currentOrderPos = 0;
-                persistQuestionState();
+            }
+
+            const savedHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.roundHistory) || 'null');
+            const savedCursor = parseInt(localStorage.getItem(STORAGE_KEYS.roundCursor) || '0', 10);
+            const validHistory = Array.isArray(savedHistory)
+                && savedHistory.length >= 1
+                && savedHistory.length <= MAX_SKIPS + 1
+                && savedHistory.every(i => Number.isInteger(i) && i >= 0 && i < questions.length);
+
+            if (validHistory) {
+                roundHistory = savedHistory;
+                roundCursor = Number.isInteger(savedCursor) && savedCursor >= 0 && savedCursor < roundHistory.length
+                    ? savedCursor
+                    : roundHistory.length - 1;
+            } else {
+                roundHistory = [questionOrder[currentOrderPos]];
+                roundCursor = 0;
             }
         } catch {
             questionOrder = shuffleIndices(questions.length);
             currentOrderPos = 0;
-            persistQuestionState();
+            roundHistory = [questionOrder[0]];
+            roundCursor = 0;
         }
 
+        persistQuestionState();
         renderQuestion(false);
+    }
+
+    function getSkipsUsed() {
+        return Math.max(0, Math.min(MAX_SKIPS, roundHistory.length - 1));
+    }
+
+    function advanceDeckIndex() {
+        if (currentOrderPos + 1 >= questionOrder.length) {
+            const lastIdx = questionOrder[currentOrderPos];
+            questionOrder = shuffleIndices(questions.length);
+            if (questions.length > 1 && questionOrder[0] === lastIdx) {
+                [questionOrder[0], questionOrder[1]] = [questionOrder[1], questionOrder[0]];
+            }
+            currentOrderPos = 0;
+            showNotification('شفت كل الأسئلة! تم خلطها من جديد 🔄');
+        } else {
+            currentOrderPos++;
+        }
+        return questionOrder[currentOrderPos];
+    }
+
+    function startFreshQuestionRound() {
+        if (questions.length === 0) return;
+        const nextIdx = advanceDeckIndex();
+        roundHistory = [nextIdx];
+        roundCursor = 0;
+        persistQuestionState();
+        renderQuestion(true);
     }
 
     function persistQuestionState() {
         try {
             localStorage.setItem(STORAGE_KEYS.order, JSON.stringify(questionOrder));
             localStorage.setItem(STORAGE_KEYS.index, String(currentOrderPos));
+            localStorage.setItem(STORAGE_KEYS.roundHistory, JSON.stringify(roundHistory));
+            localStorage.setItem(STORAGE_KEYS.roundCursor, String(roundCursor));
         } catch {
             // Ignore storage errors (e.g. private browsing)
         }
     }
 
+    function updateQuestionButtons() {
+        prevQuestionBtn.disabled = roundCursor <= 0;
+        const atLimit = roundCursor >= roundHistory.length - 1 && getSkipsUsed() >= MAX_SKIPS;
+        nextQuestionBtn.classList.toggle('limit-reached', atLimit);
+        nextQuestionBtn.setAttribute('aria-disabled', atLimit ? 'true' : 'false');
+    }
+
     function renderQuestion(animate = true) {
-        if (questions.length === 0) return;
-        const q = questions[questionOrder[currentOrderPos]];
+        if (questions.length === 0 || roundHistory.length === 0) return;
+        const q = questions[roundHistory[roundCursor]];
         currentQuestion = q;
 
         const apply = () => {
             questionCategoryEl.textContent = `${q.icon} ${q.category}`;
             questionTextEl.textContent = q.text;
-            prevQuestionBtn.disabled = currentOrderPos <= 0;
+            updateQuestionButtons();
         };
 
         if (animate) {
@@ -127,25 +187,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function showNextQuestion() {
         if (questions.length === 0) return;
-        if (currentOrderPos + 1 >= questionOrder.length) {
-            // Reshuffle cleanly ensuring we don't immediately repeat the last question
-            const lastIdx = questionOrder[currentOrderPos];
-            questionOrder = shuffleIndices(questions.length);
-            if (questions.length > 1 && questionOrder[0] === lastIdx) {
-                [questionOrder[0], questionOrder[1]] = [questionOrder[1], questionOrder[0]];
-            }
-            currentOrderPos = 0;
-            showNotification('شفت كل الأسئلة! تم خلطها من جديد 🔄');
-        } else {
-            currentOrderPos++;
+
+        // If user stepped back to a question they already saw in this round, move forward freely
+        if (roundCursor < roundHistory.length - 1) {
+            roundCursor++;
+            persistQuestionState();
+            renderQuestion(true);
+            return;
         }
+
+        // Enforce 3-skip limit for unlocking new questions
+        if (getSkipsUsed() >= MAX_SKIPS) {
+            showNotification('وصلت للحد الأقصى لتغيير السؤال (3 مرات). اختار من الأسئلة اللي ظهرتلك وجاوب بصراحة 🤍', true);
+            return;
+        }
+
+        const nextIdx = advanceDeckIndex();
+        roundHistory.push(nextIdx);
+        roundCursor = roundHistory.length - 1;
         persistQuestionState();
         renderQuestion(true);
+
+        if (getSkipsUsed() === MAX_SKIPS) {
+            showNotification('دي آخر محاولة لتغيير السؤال — تقدر ترجع لأي سؤال قبله بـ «السابق»');
+        }
     }
 
     function showPrevQuestion() {
-        if (currentOrderPos <= 0) return;
-        currentOrderPos--;
+        if (roundCursor <= 0) return;
+        roundCursor--;
         persistQuestionState();
         renderQuestion(true);
     }
@@ -510,6 +580,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     sender_name: nameCheck.normalizedName,
                     question: currentQuestion ? currentQuestion.text : '',
                     question_category: currentQuestion ? currentQuestion.category : '',
+                    skip_count: getSkipsUsed(),
                     type: 'text'
                 })
             });
@@ -538,8 +609,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             showNotification('تم إرسال صراحتك بنجاح! شكراً من القلب 🤍');
 
-            // Move to a fresh honest question automatically
-            showNextQuestion();
+            // Move to a fresh honest question automatically and reset skip allowance for the next answer
+            startFreshQuestionRound();
 
             if (isAdminMode) {
                 fetchMessages(true);
@@ -697,12 +768,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const date = new Date(msg.created_at);
         const timeString = date.toLocaleDateString('ar-EG') + ' • ' + date.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
 
-        const headerHtml = (msg.sender_name || msg.question_category)
-            ? `<div class="post-header">
-                    ${msg.sender_name ? `<span class="sender-badge">👤 ${escapeHtml(msg.sender_name)}</span>` : '<span></span>'}
+        const skipCount = Math.max(0, Math.min(3, Number(msg.skip_count) || 0));
+        const skipClass = skipCount === 0 ? 'skip-0' : (skipCount >= MAX_SKIPS ? 'skip-max' : 'skip-mid');
+        const skipBadgeHtml = `<span class="post-skip-badge ${skipClass}" title="عدد مرات الضغط على سؤال تاني">🔄 بدّل: ${skipCount} / ${MAX_SKIPS}</span>`;
+
+        const headerHtml = `<div class="post-header">
+                ${msg.sender_name ? `<span class="sender-badge">👤 ${escapeHtml(msg.sender_name)}</span>` : '<span></span>'}
+                <div class="post-badges">
+                    ${skipBadgeHtml}
                     ${msg.question_category ? `<span class="post-category-badge">${escapeHtml(msg.question_category)}</span>` : ''}
-               </div>`
-            : '';
+                </div>
+           </div>`;
 
         const questionHtml = msg.question
             ? `<div class="post-question">❓ ${escapeHtml(msg.question)}</div>`

@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS messages (
     sender_name TEXT DEFAULT '',
     question TEXT DEFAULT '',
     question_category TEXT DEFAULT '',
+    skip_count INT DEFAULT 0,
     type VARCHAR(10) DEFAULT 'text', -- 'text' or 'audio'
     title TEXT DEFAULT '',           -- Optional title
     artist TEXT DEFAULT '',          -- Optional artist
@@ -33,6 +34,7 @@ ON CONFLICT (id) DO NOTHING;
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS sender_name TEXT DEFAULT '';
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS question TEXT DEFAULT '';
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS question_category TEXT DEFAULT '';
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS skip_count INT DEFAULT 0;
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS cover_image TEXT DEFAULT '';
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS lyrics TEXT DEFAULT '';
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS description TEXT DEFAULT '';

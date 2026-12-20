@@ -35,6 +35,7 @@ async function ensureSchema() {
             sender_name TEXT DEFAULT '',
             question TEXT DEFAULT '',
             question_category TEXT DEFAULT '',
+            skip_count INT DEFAULT 0,
             type VARCHAR(10) DEFAULT 'text',
             title TEXT DEFAULT '',
             artist TEXT DEFAULT '',
@@ -58,6 +59,7 @@ async function ensureSchema() {
     await sql`ALTER TABLE messages ADD COLUMN IF NOT EXISTS sender_name TEXT DEFAULT ''`;
     await sql`ALTER TABLE messages ADD COLUMN IF NOT EXISTS question TEXT DEFAULT ''`;
     await sql`ALTER TABLE messages ADD COLUMN IF NOT EXISTS question_category TEXT DEFAULT ''`;
+    await sql`ALTER TABLE messages ADD COLUMN IF NOT EXISTS skip_count INT DEFAULT 0`;
     await sql`ALTER TABLE messages ADD COLUMN IF NOT EXISTS cover_image TEXT DEFAULT ''`;
     await sql`ALTER TABLE messages ADD COLUMN IF NOT EXISTS lyrics TEXT DEFAULT ''`;
     await sql`ALTER TABLE messages ADD COLUMN IF NOT EXISTS description TEXT DEFAULT ''`;
@@ -156,6 +158,7 @@ app.get('/api/get-messages', async (req, res) => {
         const messages = await sql`
             SELECT id, type, title, artist, created_at, cover_image, lyrics, description,
                    sender_name, question, question_category,
+                   COALESCE(skip_count, 0) AS skip_count,
                    CASE WHEN type = 'audio' THEN 'REFER_TO_BINARY_ROUTE' ELSE content END as content
             FROM messages ORDER BY created_at DESC
         `;
@@ -172,6 +175,7 @@ app.post('/api/create-message', async (req, res) => {
             sender_name = '',
             question = '',
             question_category = '',
+            skip_count = 0,
             type = 'text',
             title = '',
             artist = '',
@@ -209,10 +213,12 @@ app.post('/api/create-message', async (req, res) => {
 
             const safeQuestion = typeof question === 'string' ? question.trim().slice(0, 500) : '';
             const safeCategory = typeof question_category === 'string' ? question_category.trim().slice(0, 100) : '';
+            const parsedSkips = Number.isFinite(Number(skip_count)) ? Math.floor(Number(skip_count)) : 0;
+            const safeSkipCount = Math.max(0, Math.min(3, parsedSkips));
 
             await sql`
-                INSERT INTO messages (content, sender_name, question, question_category, type, title, artist, cover_image, lyrics, description)
-                VALUES (${trimmedContent}, ${nameCheck.normalizedName}, ${safeQuestion}, ${safeCategory}, ${type}, ${title || ''}, ${artist || ''}, ${cover_image}, ${lyrics}, ${description})
+                INSERT INTO messages (content, sender_name, question, question_category, skip_count, type, title, artist, cover_image, lyrics, description)
+                VALUES (${trimmedContent}, ${nameCheck.normalizedName}, ${safeQuestion}, ${safeCategory}, ${safeSkipCount}, ${type}, ${title || ''}, ${artist || ''}, ${cover_image}, ${lyrics}, ${description})
             `;
             return res.json({ success: true });
         }
